@@ -867,6 +867,42 @@ class DnsHelper
             'add' => false,
             'sort' => false,
         ],
+        'dynadot' => [
+            'name' => 'Dynadot',
+            'icon' => 'dynadot.ico',
+            'note' => '请在 Dynadot 后台 Tools → API 开启 API 并配置服务器 IP 白名单（或关闭 IP 限制），仅支持使用 Dynadot DNS 解析的域名',
+            'config' => [
+                'username' => [
+                    'name' => '账户名',
+                    'type' => 'input',
+                    'placeholder' => '自定义标识，用于区分多个账户',
+                    'required' => true,
+                ],
+                'apikey' => [
+                    'name' => 'API Key',
+                    'type' => 'input',
+                    'placeholder' => 'Dynadot API 生产密钥',
+                    'required' => true,
+                ],
+                'proxy' => [
+                    'name' => '使用代理服务器',
+                    'type' => 'radio',
+                    'options' => [
+                        '0' => '否',
+                        '1' => '是',
+                    ],
+                    'value' => '0'
+                ],
+            ],
+            'remark' => 0,
+            'status' => false,
+            'redirect' => true,
+            'log' => false,
+            'weight' => false,
+            'page' => true,
+            'add' => false,
+            'sort' => false,
+        ],
     ];
 
     public static $line_name = [
@@ -890,7 +926,34 @@ class DnsHelper
         'tencenteo' => ['DEF' => 'Default'],
         'dnsmgr' => ['DEF' => 'default'],
         'goedge' => ['DEF' => 'default'],
+        'dynadot' => ['DEF' => 'default'],
     ];
+
+    private static $record_type_support = [
+        'aliyun' => ['ALIAS'],
+        'henet' => ['ALIAS'],
+        'powerdns' => ['ALIAS'],
+        'spaceship' => ['ALIAS'],
+    ];
+
+    public static function supportsRecordType($dnstype, $type)
+    {
+        $type = strtoupper(trim((string)$type));
+        if ($type === '') return false;
+        return in_array($type, self::$record_type_support[$dnstype] ?? [], true);
+    }
+
+    public static function getTypesSupporting($type)
+    {
+        $type = strtoupper(trim((string)$type));
+        $types = [];
+        foreach (self::$record_type_support as $dnstype => $supported) {
+            if (in_array($type, $supported, true)) {
+                $types[] = $dnstype;
+            }
+        }
+        return $types;
+    }
 
     public static function getList()
     {
@@ -940,5 +1003,10 @@ class DnsHelper
             return $model;
         }
         return false;
+    }
+
+    public static function isSafeRecordId($RecordId): bool
+    {
+        return is_scalar($RecordId) && preg_match('/^[A-Za-z0-9_\-]{1,128}$/', (string)$RecordId) === 1;
     }
 }

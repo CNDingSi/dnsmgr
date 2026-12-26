@@ -9,6 +9,8 @@ assert.match(html, /v-model="addWildcard"/, 'Add form must expose the wildcard o
 let script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 script = script.replace("var action = '{$action}';", "var action = 'add';")
     .replace('var info = {$info|json_encode|raw};', 'var info = null;')
+    .replace('var orderKeySizes = {$orderKeySizes|json_encode|raw};',
+        'var orderKeySizes = {0: {RSA: [2048, 3072], ECC: [256, 384]}, 1: {RSA: [2048], ECC: [256]}};')
     .replace("action: '{$action}'", "action: 'add'");
 
 let form;
@@ -23,6 +25,13 @@ const layer = {
     confirm: (message, options, callback) => callback(),
 };
 vm.runInNewContext(script, {Vue: function (options) { form = options; }, $, layer});
+
+assert.deepEqual(Array.from(form.computed.keysizeList.call({set: {aid: 1, keytype: 'RSA'}})), [2048]);
+assert.deepEqual(Array.from(form.computed.keysizeList.call({set: {aid: 99, keytype: 'ECC'}})), [256, 384]);
+const keyState = {set: {keysize: 3072}, explicitKeySize: true};
+form.watch.keysizeList.call(keyState, [2048]);
+assert.equal(keyState.set.keysize, 2048);
+assert.equal(keyState.explicitKeySize, false);
 
 const state = {
     action: 'add', addWildcard: true,
